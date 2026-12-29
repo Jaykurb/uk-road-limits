@@ -1,6 +1,6 @@
 # UK road limits
 
-Speed limits and speed cameras for every UK road, packed into one file and refreshed monthly.
+Speed limits and speed cameras for every UK road, packed into one file and refreshed twice a month.
 
 - `latest.json` points to the newest file, with its date, size and SHA-256.
 - `settings.json` holds alert timings for apps that use the file.

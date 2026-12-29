@@ -1,7 +1,7 @@
 name: Refresh
 on:
   schedule:
-    - cron: "17 3 2 * *"
+    - cron: "17 3 2,16 * *"
   push:
     branches: [main]
     paths: [make_roads.py, .github/workflows/roads.yml]
@@ -12,12 +12,12 @@ concurrency: refresh
 jobs:
   roads:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool && pip install -q osmium
       - name: Download the UK map
-        run: curl -fsSL --retry 5 --retry-delay 60 -o uk.pbf https://download.geofabrik.de/europe/united-kingdom-latest.osm.pbf
+        run: curl -fsSL --retry 12 --retry-delay 60 --retry-all-errors --connect-timeout 30 -o uk.pbf https://download.geofabrik.de/europe/united-kingdom-latest.osm.pbf
       - name: Keep roads and cameras
         run: |
           osmium tags-filter uk.pbf w/highway=motorway,trunk,primary,secondary,tertiary,unclassified,residential,living_street,road,motorway_link,trunk_link,primary_link,secondary_link,tertiary_link n/highway=speed_camera -o roads.pbf
