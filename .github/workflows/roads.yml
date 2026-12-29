@@ -1,0 +1,40 @@
+name: Refresh
+on:
+  schedule:
+    - cron: "17 3 2 * *"
+  push:
+    branches: [main]
+    paths: [make_roads.py, .github/workflows/roads.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: refresh
+jobs:
+  roads:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool && pip install -q osmium
+      - name: Download the UK map
+        run: curl -fsSL --retry 5 --retry-delay 60 -o uk.pbf https://download.geofabrik.de/europe/united-kingdom-latest.osm.pbf
+      - name: Keep roads and cameras
+        run: |
+          osmium tags-filter uk.pbf w/highway=motorway,trunk,primary,secondary,tertiary,unclassified,residential,living_street,road,motorway_link,trunk_link,primary_link,secondary_link,tertiary_link n/highway=speed_camera -o roads.pbf
+          rm uk.pbf
+      - run: python3 make_roads.py roads.pbf roads.bin
+      - name: Publish the file, then point to it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          DATE=$(python3 -c "import struct;print(struct.unpack('<I',open('roads.bin','rb').read(8)[4:])[0])")
+          gh release view "$DATE" >/dev/null 2>&1 || gh release create "$DATE" --title "UK road limits $DATE" --notes "© OpenStreetMap contributors, ODbL."
+          gh release upload "$DATE" roads.bin --clobber
+          printf '{"date": %s, "size": %s, "sha256": "%s", "url": "https://github.com/%s/releases/download/%s/roads.bin"}\n' \
+            "$DATE" "$(stat -c %s roads.bin)" "$(sha256sum roads.bin | cut -d' ' -f1)" "$GITHUB_REPOSITORY" "$DATE" > latest.json
+          python3 -m json.tool latest.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add latest.json
+          git diff --cached --quiet || git commit -m "Road limits $DATE"
+          git pull --rebase -q && git push

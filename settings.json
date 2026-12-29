@@ -1,0 +1,8 @@
+{
+  "margin": 1,
+  "escalateAfter": 3,
+  "leadSeconds": 14,
+  "minLead": 200,
+  "shoutEvery": 4,
+  "traps": []
+}

@@ -1,0 +1,3 @@
+*.pbf
+roads.bin
+__pycache__/
